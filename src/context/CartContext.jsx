@@ -4,10 +4,14 @@ import { createContext, useContext, useEffect, useState } from "react";
 const CartContext = createContext();
 
 export function CartProvider({ children }) {
-
   const [cartItems, setCartItems] = useState(() => {
     const savedCart = localStorage.getItem("cartItems");
-    return savedCart ? JSON.parse(savedCart) : [];
+
+    try {
+      return savedCart ? JSON.parse(savedCart) : [];
+    } catch {
+      return [];
+    }
   });
 
   // Save cart whenever it changes
@@ -15,22 +19,47 @@ export function CartProvider({ children }) {
     localStorage.setItem("cartItems", JSON.stringify(cartItems));
   }, [cartItems]);
 
-  // Add product to cart
-  const addToCart = (product) => {
+  // Add product with selected quantity
+  const addToCart = (product, selectedQuantity = 1) => {
+    if (!product || selectedQuantity < 1) return;
+
     setCartItems((previousItems) => {
       const existingProduct = previousItems.find(
         (item) => item.id === product.id
       );
 
+      const currentQuantity = existingProduct
+        ? existingProduct.quantity
+        : 0;
+
+      const availableStock = Number(product.stock);
+
+      const newQuantity = Math.min(
+        currentQuantity + selectedQuantity,
+        availableStock
+      );
+
+      if (newQuantity <= 0) return previousItems;
+
       if (existingProduct) {
         return previousItems.map((item) =>
           item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
+            ? {
+                ...item,
+                ...product,
+                quantity: newQuantity,
+              }
             : item
         );
       }
 
-      return [...previousItems, { ...product, quantity: 1 }];
+      return [
+        ...previousItems,
+        {
+          ...product,
+          quantity: Math.min(selectedQuantity, availableStock),
+        },
+      ];
     });
   };
 
@@ -46,11 +75,14 @@ export function CartProvider({ children }) {
     if (quantity < 1) return;
 
     setCartItems((previousItems) =>
-      previousItems.map((item) =>
-        item.id === productId
-          ? { ...item, quantity }
-          : item
-      )
+      previousItems.map((item) => {
+        if (item.id !== productId) return item;
+
+        return {
+          ...item,
+          quantity: Math.min(quantity, Number(item.stock)),
+        };
+      })
     );
   };
 

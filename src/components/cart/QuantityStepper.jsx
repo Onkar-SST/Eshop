@@ -1,12 +1,21 @@
 
-function QuantityStepper({ quantity, onIncrease, onDecrease }) {
+function QuantityStepper({
+  quantity,
+  stock,
+  onIncrease,
+  onDecrease,
+}) {
+  const stockLimit = Number(stock);
+  const isStockLimitReached =
+    Number.isFinite(stockLimit) && quantity >= stockLimit;
+
   return (
     <div className="flex items-center gap-3">
-
       <button
         type="button"
         onClick={onDecrease}
         disabled={quantity <= 1}
+        aria-label="Decrease quantity"
         className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 text-lg font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
       >
         −
@@ -19,11 +28,12 @@ function QuantityStepper({ quantity, onIncrease, onDecrease }) {
       <button
         type="button"
         onClick={onIncrease}
-        className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 text-lg font-semibold text-slate-700 transition hover:bg-slate-100"
+        disabled={isStockLimitReached}
+        aria-label="Increase quantity"
+        className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 text-lg font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
       >
         +
       </button>
-
     </div>
   );
 }

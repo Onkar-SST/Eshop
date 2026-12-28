@@ -1,11 +1,13 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import OrderSummary from "../components/checkout/OrderSummary";
+import { placeOrder } from "../services/orderService";
 
 function Checkout() {
-  const { cartItems } = useCart();
+  const { cartItems, clearCart } = useCart();
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -15,39 +17,39 @@ function Checkout() {
   });
 
   const [errors, setErrors] = useState({});
-  const [message, setMessage] = useState("");
+  const [apiError, setApiError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const subtotal = cartItems.reduce(
     (total, product) =>
-      total + product.price * product.quantity,
+      total + Number(product.price) * Number(product.quantity),
     0
   );
 
+  // Temporary delivery charge
   const deliveryCharge = cartItems.length > 0 ? 50 : 0;
 
   const handleChange = (event) => {
     const { name, value } = event.target;
 
-    setFormData((previousData) => ({
-      ...previousData,
+    setFormData((previous) => ({
+      ...previous,
       [name]: value,
     }));
 
-    setErrors((previousErrors) => ({
-      ...previousErrors,
+    setErrors((previous) => ({
+      ...previous,
       [name]: "",
     }));
 
-    setMessage("");
+    setApiError("");
   };
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
-
+  const validateForm = () => {
     const newErrors = {};
 
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = "Full name is required.";
+    if (formData.fullName.trim().length < 2) {
+      newErrors.fullName = "Please enter your full name.";
     }
 
     if (!/^\d{10}$/.test(formData.phone.trim())) {
@@ -61,37 +63,85 @@ function Checkout() {
     }
 
     if (formData.address.trim().length < 10) {
-      newErrors.address = "Enter a complete delivery address.";
+      newErrors.address = "Enter your complete delivery address.";
     }
 
     setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
-    if (Object.keys(newErrors).length === 0) {
-      setMessage(
-        "All details are valid. Order placement will be enabled after backend integration."
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setApiError("");
+
+    if (cartItems.length === 0) {
+      setApiError("Your cart is empty.");
+      return;
+    }
+
+    if (!validateForm()) {
+      return;
+    }
+
+    const orderData = {
+      customer_name: formData.fullName.trim(),
+      phone: formData.phone.trim(),
+      email: formData.email.trim(),
+      delivery_address: formData.address.trim(),
+      items: cartItems.map((item) => ({
+        product_id: Number(item.id),
+        quantity: Number(item.quantity),
+      })),
+    };
+
+    try {
+      setIsSubmitting(true);
+
+      const response = await placeOrder(orderData);
+      const order = response.data;
+
+      localStorage.setItem(
+        "currentCustomerEmail",
+        formData.email.trim()
       );
+
+      clearCart();
+
+      navigate(`/order-success/${order.id}`, {
+        state: { order },
+      });
+    } catch (error) {
+      const message =
+        error.response?.data?.detail ||
+        "Unable to place your order. Please try again.";
+
+      setApiError(
+        Array.isArray(message)
+          ? message.map((item) => item.msg).join(", ")
+          : message
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   if (cartItems.length === 0) {
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-20">
-        <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-          <h2 className="text-2xl font-bold text-slate-900">
-            Your cart is empty!
-          </h2>
+      <div className="min-h-screen bg-slate-50 px-4 py-16 text-center">
+        <h2 className="text-2xl font-bold text-slate-900">
+          Your cart is empty
+        </h2>
 
-          <p className="mt-3 text-slate-500">
-            Add products to your cart before proceeding to checkout.
-          </p>
+        <p className="mt-3 text-slate-500">
+          Add products to your cart before checkout.
+        </p>
 
-          <Link
-            to="/"
-            className="mt-6 inline-block rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
-          >
-            Continue Shopping
-          </Link>
-        </div>
+        <Link
+          to="/products"
+          className="mt-6 inline-block rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+        >
+          Continue Shopping
+        </Link>
       </div>
     );
   }
@@ -99,59 +149,54 @@ function Checkout() {
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-12">
       <div className="mx-auto max-w-6xl">
-
         <div className="mb-8">
           <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-blue-600">
             Secure Checkout
           </p>
 
-          <h1 className="text-3xl font-bold text-slate-900 md:text-4xl">
-            Complete Your Order
+          <h1 className="text-3xl font-bold text-slate-900">
+            Checkout
           </h1>
 
           <p className="mt-2 text-slate-500">
-            Enter your delivery details to continue.
+            Enter your details to complete your order.
           </p>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-3">
+        <form
+          onSubmit={handleSubmit}
+          className="grid gap-8 lg:grid-cols-3"
+        >
+          <div className="space-y-6 lg:col-span-2">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="mb-6 text-xl font-bold text-slate-900">
+                Delivery Information
+              </h2>
 
-          {/* Customer Details */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
+              <div className="space-y-5">
+                <div>
+                  <label className="mb-2 block font-medium text-slate-700">
+                    Full Name
+                  </label>
 
-            <h2 className="mb-6 text-xl font-bold text-slate-900">
-              Delivery Information
-            </h2>
+                  <input
+                    type="text"
+                    name="fullName"
+                    value={formData.fullName}
+                    onChange={handleChange}
+                    className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
+                    placeholder="Enter your full name"
+                  />
 
-            <form onSubmit={handleSubmit} className="space-y-5">
-
-              {/* Full Name */}
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Full Name
-                </label>
-
-                <input
-                  type="text"
-                  name="fullName"
-                  value={formData.fullName}
-                  onChange={handleChange}
-                  placeholder="Enter your full name"
-                  className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                />
-
-                {errors.fullName && (
-                  <p className="mt-1 text-sm text-red-500">
-                    {errors.fullName}
-                  </p>
-                )}
-              </div>
-
-              {/* Phone and Email */}
-              <div className="grid gap-5 md:grid-cols-2">
+                  {errors.fullName && (
+                    <p className="mt-1 text-sm text-red-600">
+                      {errors.fullName}
+                    </p>
+                  )}
+                </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                  <label className="mb-2 block font-medium text-slate-700">
                     Phone Number
                   </label>
 
@@ -160,19 +205,20 @@ function Checkout() {
                     name="phone"
                     value={formData.phone}
                     onChange={handleChange}
-                    placeholder="Enter 10-digit phone number"
-                    className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    maxLength={10}
+                    className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
+                    placeholder="10-digit phone number"
                   />
 
                   {errors.phone && (
-                    <p className="mt-1 text-sm text-red-500">
+                    <p className="mt-1 text-sm text-red-600">
                       {errors.phone}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                  <label className="mb-2 block font-medium text-slate-700">
                     Email Address
                   </label>
 
@@ -181,97 +227,62 @@ function Checkout() {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    placeholder="Enter email address"
-                    className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
+                    placeholder="Enter your email"
                   />
 
                   {errors.email && (
-                    <p className="mt-1 text-sm text-red-500">
+                    <p className="mt-1 text-sm text-red-600">
                       {errors.email}
                     </p>
                   )}
                 </div>
 
-              </div>
+                <div>
+                  <label className="mb-2 block font-medium text-slate-700">
+                    Complete Delivery Address
+                  </label>
 
-              {/* Address */}
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Full Delivery Address
-                </label>
+                  <textarea
+                    name="address"
+                    value={formData.address}
+                    onChange={handleChange}
+                    rows={4}
+                    className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
+                    placeholder="House number, street, city, state and PIN code"
+                  />
 
-                <textarea
-                  name="address"
-                  value={formData.address}
-                  onChange={handleChange}
-                  rows="4"
-                  placeholder="House number, street, city, state and PIN code"
-                  className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                />
-
-                {errors.address && (
-                  <p className="mt-1 text-sm text-red-500">
-                    {errors.address}
-                  </p>
-                )}
-              </div>
-
-              {message && (
-                <p className="rounded-lg bg-green-50 p-3 text-sm text-green-700">
-                  {message}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                className="w-full rounded-lg bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700"
-              >
-                Validate Details
-              </button>
-
-            </form>
-          </div>
-
-          {/* Order Summary */}
-          <div className="h-fit space-y-5">
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="mb-4 text-xl font-bold text-slate-900">
-                Your Items
-              </h2>
-
-              <div className="space-y-4">
-                {cartItems.map((product) => (
-                  <div
-                    key={product.id}
-                    className="flex justify-between gap-3 border-b border-slate-100 pb-3"
-                  >
-                    <div>
-                      <p className="font-medium text-slate-800">
-                        {product.name}
-                      </p>
-
-                      <p className="text-sm text-slate-500">
-                        Quantity: {product.quantity}
-                      </p>
-                    </div>
-
-                    <p className="font-semibold text-slate-800">
-                      ₹{(product.price * product.quantity).toFixed(2)}
+                  {errors.address && (
+                    <p className="mt-1 text-sm text-red-600">
+                      {errors.address}
                     </p>
-                  </div>
-                ))}
+                  )}
+                </div>
               </div>
             </div>
 
+            {apiError && (
+              <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                {apiError}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full rounded-lg bg-blue-600 px-6 py-4 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isSubmitting ? "Placing Order..." : "Place Order"}
+            </button>
+          </div>
+
+          <div>
             <OrderSummary
               subtotal={subtotal}
               deliveryCharge={deliveryCharge}
             />
-
           </div>
-
-        </div>
+        </form>
       </div>
     </div>
   );

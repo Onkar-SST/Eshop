@@ -1,74 +1,60 @@
 
 import { Link, NavLink } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
+import { useWishlist } from "../../context/WishlistContext";
 import CartBadge from "../cart/CartBadge";
 
 function Navbar() {
   const { cartItems } = useCart();
+  const { wishlist } = useWishlist();
 
-  // Calculate total quantity of products in cart
   const cartCount = cartItems.reduce(
     (total, product) => total + product.quantity,
     0
   );
 
+  const linkStyle = ({ isActive }) =>
+    `text-sm font-medium transition ${
+      isActive
+        ? "text-purple-700"
+        : "text-slate-600 hover:text-purple-700"
+    }`;
+
   return (
     <nav className="sticky top-0 z-50 border-b border-slate-200 bg-white shadow-sm">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4">
 
-        {/* Logo */}
         <Link
           to="/"
-          className="text-2xl font-extrabold tracking-tight text-blue-600"
+          className="text-2xl font-extrabold tracking-tight text-purple-700"
         >
           Shop<span className="text-slate-900">Ease.</span>
         </Link>
 
-        {/* Navigation */}
-        <div className="flex items-center gap-6">
+        <div className="flex flex-wrap items-center gap-5">
+          <NavLink to="/" end className={linkStyle}>
+            Home
+          </NavLink>
 
-          {/* Cart with Badge */}
-          <NavLink
-            to="/cart"
-            className={({ isActive }) =>
-              `transition ${
-                isActive
-                  ? "text-blue-600"
-                  : "text-slate-600 hover:text-blue-600"
-              }`
-            }
-          >
+          <NavLink to="/products" className={linkStyle}>
+            Products
+          </NavLink>
+
+          <NavLink to="/wishlist" className={linkStyle}>
+            Wishlist ({wishlist.length})
+          </NavLink>
+
+          <NavLink to="/cart" className={linkStyle}>
             <CartBadge count={cartCount} />
           </NavLink>
 
-          {/* Checkout */}
-          <NavLink
-            to="/checkout"
-            className={({ isActive }) =>
-              `text-sm font-medium transition ${
-                isActive
-                  ? "text-blue-600"
-                  : "text-slate-600 hover:text-blue-600"
-              }`
-            }
-          >
+          <NavLink to="/checkout" className={linkStyle}>
             Checkout
           </NavLink>
 
-          {/* My Orders */}
-          <NavLink
-            to="/my-orders"
-            className={({ isActive }) =>
-              `text-sm font-medium transition ${
-                isActive
-                  ? "text-blue-600"
-                  : "text-slate-600 hover:text-blue-600"
-              }`
-            }
-          >
+          <NavLink to="/my-orders" className={linkStyle}>
             My Orders
           </NavLink>
-
         </div>
       </div>
     </nav>

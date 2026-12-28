@@ -1,6 +1,7 @@
 
 import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+
 import CartItem from "../components/cart/CartItem";
 import CartSummary from "../components/cart/CartSummary";
 
@@ -22,9 +23,8 @@ function Cart() {
   const deliveryCharge = cartItems.length === 0 ? 0 : 50;
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-12">
+    <main className="min-h-screen bg-slate-50 px-4 py-12">
       <div className="mx-auto max-w-6xl">
-
         <div className="mb-8">
           <p className="mb-2 text-sm font-medium uppercase tracking-wider text-blue-600">
             Shopping Bag
@@ -42,7 +42,7 @@ function Cart() {
         {cartItems.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center shadow-sm md:py-20">
             <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-blue-50 text-5xl">
-              🛍️
+              🛒
             </div>
 
             <h2 className="text-2xl font-bold text-slate-900">
@@ -56,7 +56,7 @@ function Cart() {
 
             <div className="mt-8">
               <Link
-                to="/"
+                to="/products"
                 className="inline-block rounded-lg bg-blue-600 px-8 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-700"
               >
                 Continue Shopping
@@ -71,19 +71,26 @@ function Cart() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
               {cartItems.map((product) => (
                 <CartItem
                   key={product.id}
                   product={product}
                   onIncrease={() =>
-                    updateQuantity(product.id, product.quantity + 1)
+                    updateQuantity(
+                      product.id,
+                      product.quantity + 1
+                    )
                   }
                   onDecrease={() =>
-                    updateQuantity(product.id, product.quantity - 1)
+                    updateQuantity(
+                      product.id,
+                      product.quantity - 1
+                    )
                   }
-                  onRemove={() => removeFromCart(product.id)}
+                  onRemove={() =>
+                    removeFromCart(product.id)
+                  }
                 />
               ))}
             </div>
@@ -101,12 +108,10 @@ function Cart() {
                 Proceed to Checkout
               </Link>
             </div>
-
           </div>
         )}
-
       </div>
-    </div>
+    </main>
   );
 }
 

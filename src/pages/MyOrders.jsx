@@ -1,10 +1,76 @@
 
-function MyOrders({ orders = [] }) {
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { getMyOrders } from "../services/orderService";
+
+function MyOrders() {
+  const [orders, setOrders] = useState([]);
+  const [email, setEmail] = useState(
+    localStorage.getItem("currentCustomerEmail") || ""
+  );
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const formatPrice = (price) =>
+    `₹${Number(price || 0).toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+
+  const formatDate = (date) => {
+    if (!date) return "Date unavailable";
+
+    return new Date(date).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  const fetchOrders = async (customerEmail) => {
+    if (!customerEmail.trim()) {
+      setError("Please enter your email address.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await getMyOrders(customerEmail.trim());
+
+      setOrders(response.data);
+      localStorage.setItem(
+        "currentCustomerEmail",
+        customerEmail.trim()
+      );
+    } catch (err) {
+      setOrders([]);
+      setError(
+        err.response?.data?.detail ||
+        "Unable to retrieve your orders. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const savedEmail = localStorage.getItem("currentCustomerEmail");
+
+    if (savedEmail) {
+      fetchOrders(savedEmail);
+    }
+  }, []);
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    fetchOrders(email);
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-12">
-
       <div className="mx-auto max-w-6xl">
-
         <div className="mb-8">
           <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-blue-600">
             Your Purchases
@@ -15,13 +81,44 @@ function MyOrders({ orders = [] }) {
           </h1>
 
           <p className="mt-2 text-slate-500">
-            Track and manage your recent orders.
+            View your orders using your checkout email address.
           </p>
         </div>
 
-        {orders.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center shadow-sm">
+        <form
+          onSubmit={handleSubmit}
+          className="mb-8 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row"
+        >
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="Enter your checkout email address"
+            required
+            className="min-w-0 flex-1 rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
+          />
 
+          <button
+            type="submit"
+            disabled={loading}
+            className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+          >
+            {loading ? "Loading..." : "Find My Orders"}
+          </button>
+        </form>
+
+        {error && (
+          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="rounded-2xl bg-white p-12 text-center text-slate-600 shadow-sm">
+            Loading your orders...
+          </div>
+        ) : orders.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center shadow-sm">
             <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-blue-50 text-4xl">
               📦
             </div>
@@ -31,48 +128,69 @@ function MyOrders({ orders = [] }) {
             </h2>
 
             <p className="mx-auto mt-3 max-w-md text-slate-500">
-              You haven't placed any orders yet. Your purchases will
-              appear here once you complete an order.
+              No orders were found for this email address.
+              Your purchases will appear here after checkout.
             </p>
 
+            <Link
+              to="/products"
+              className="mt-6 inline-block rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+            >
+              Start Shopping
+            </Link>
           </div>
         ) : (
           <div className="space-y-5">
-
             {orders.map((order) => (
               <div
-                key={order.order_id}
+                key={order.id}
                 className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
               >
-
                 <div className="flex flex-wrap items-center justify-between gap-4">
-
                   <div>
                     <p className="text-sm text-slate-500">
-                      Order ID
+                      Order Number
                     </p>
 
                     <h2 className="mt-1 font-bold text-slate-900">
-                      {order.order_id}
+                      {order.order_number}
                     </h2>
                   </div>
 
                   <span className="rounded-full bg-blue-50 px-4 py-2 text-sm font-medium text-blue-600">
-                    {order.status}
+                    {order.status || "Placed"}
                   </span>
+                </div>
 
+                <hr className="my-5 border-slate-100" />
+
+                <div className="mb-5 space-y-3">
+                  {order.items?.map((item) => (
+                    <div
+                      key={item.product_id}
+                      className="flex flex-wrap justify-between gap-3 text-sm"
+                    >
+                      <span className="text-slate-600">
+                        {item.product_name} × {item.quantity}
+                      </span>
+
+                      <span className="font-medium text-slate-800">
+                        {formatPrice(item.line_total)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
 
                 <hr className="my-5 border-slate-100" />
 
                 <div className="flex flex-wrap justify-between gap-4">
-
                   <div>
                     <p className="text-sm text-slate-500">
                       Order Date
                     </p>
+
                     <p className="mt-1 font-medium text-slate-800">
-                      {order.created_at}
+                      {formatDate(order.order_date)}
                     </p>
                   </div>
 
@@ -80,19 +198,25 @@ function MyOrders({ orders = [] }) {
                     <p className="text-sm text-slate-500">
                       Total Amount
                     </p>
+
                     <p className="mt-1 text-lg font-bold text-slate-900">
-                      ₹{order.total_amount}
+                      {formatPrice(order.total_amount)}
                     </p>
                   </div>
-
                 </div>
 
+                <div className="mt-5">
+                  <Link
+                    to={`/order-success/${order.id}`}
+                    className="text-sm font-semibold text-blue-600 hover:underline"
+                  >
+                    View Order Details
+                  </Link>
+                </div>
               </div>
             ))}
-
           </div>
         )}
-
       </div>
     </div>
   );

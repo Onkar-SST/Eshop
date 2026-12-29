@@ -2,11 +2,13 @@
 import { Link, NavLink } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
 import { useWishlist } from "../../context/WishlistContext";
+import { useAuth } from "../../context/useAuth";
 import CartBadge from "../cart/CartBadge";
 
 function Navbar() {
   const { cartItems } = useCart();
   const { wishlist } = useWishlist();
+  const { user } = useAuth();
 
   const cartCount = cartItems.reduce(
     (total, product) => total + product.quantity,
@@ -23,7 +25,6 @@ function Navbar() {
   return (
     <nav className="sticky top-0 z-50 border-b border-slate-200 bg-white shadow-sm">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4">
-
         <Link
           to="/"
           className="text-2xl font-extrabold tracking-tight text-purple-700"
@@ -56,9 +57,27 @@ function Navbar() {
             My Orders
           </NavLink>
 
-          <NavLink to="/account" className={linkStyle}>
-            Account
-          </NavLink>
+          {user ? (
+            <NavLink to="/account" className={linkStyle}>
+              Account
+            </NavLink>
+          ) : (
+            <>
+              <NavLink to="/login" className={linkStyle}>
+                Customer Login
+              </NavLink>
+              <NavLink to="/register" className={linkStyle}>
+                Register
+              </NavLink>
+            </>
+          )}
+
+          <Link
+            to="/admin/login"
+            className="rounded-lg bg-purple-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-purple-800"
+          >
+            Admin Login
+          </Link>
         </div>
       </div>
     </nav>

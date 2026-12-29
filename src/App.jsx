@@ -10,6 +10,7 @@ import ProtectedRoute from "./components/common/ProtectedRoute";
 import GuestRoute from "./components/common/GuestRoute";
 
 import Navbar from "./components/layout/Navbar";
+import Footer from "./components/common/Footer";
 import Products from "./pages/Products";
 import ProductDetails from "./pages/ProductDetails";
 import Wishlist from "./pages/Wishlist";
@@ -37,6 +38,7 @@ function ShoppingLayout() {
     <>
       <Navbar />
       <Outlet />
+      <Footer />
     </>
   );
 }
@@ -66,14 +68,8 @@ function App() {
             }
           />
 
-          {/* Customer Shopping */}
-          <Route
-            element={
-              <ProtectedRoute>
-                <ShoppingLayout />
-              </ProtectedRoute>
-            }
-          >
+          {/* Public ShopEase storefront */}
+          <Route element={<ShoppingLayout />}>
             <Route path="/" element={<Home />} />
             <Route path="/products" element={<Products />} />
             <Route path="/products/:id" element={<ProductDetails />} />
@@ -82,7 +78,14 @@ function App() {
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/order-success/:id" element={<OrderSuccess />} />
             <Route path="/my-orders" element={<MyOrders />} />
-            <Route path="/account" element={<Account />} />
+            <Route
+              path="/account"
+              element={
+                <ProtectedRoute>
+                  <Account />
+                </ProtectedRoute>
+              }
+            />
           </Route>
 
           {/* Admin Authentication */}

@@ -24,3 +24,47 @@ class ProductResponse(ProductBase):
     id: int
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# Order Item Request
+class OrderItemCreate(BaseModel):
+    product_id: int
+    quantity: int
+
+
+# Order Request
+class OrderCreate(BaseModel):
+    customer_name: str
+    phone: str
+    email: str
+    delivery_address: str
+    items: list[OrderItemCreate]
+
+
+# Order Item Response
+class OrderItemResponse(BaseModel):
+    product_id: int
+    product_name: str
+    price: float
+    quantity: int
+    line_total: float
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# Order Response
+class OrderResponse(BaseModel):
+    id: int
+    order_number: str
+    customer_name: str
+    phone: str
+    email: str
+    delivery_address: str
+    subtotal: float
+    delivery_charge: float
+    total_amount: float
+    status: str
+    order_date: Any
+    items: list[OrderItemResponse]
+
+    model_config = ConfigDict(from_attributes=True)

@@ -1,5 +1,6 @@
 
 import { useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import Header from "../components/common/Header";
 import Navbar from "../components/common/Navbar";
@@ -12,13 +13,17 @@ import {
 } from "../services/productService";
 
 function Products() {
+  const [searchParams] = useSearchParams();
+
   const [products, setProducts] = useState([]);
   const [allProducts, setAllProducts] = useState([]);
   const [categories, setCategories] = useState([]);
 
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("default");
-  const [category, setCategory] = useState("All");
+  const [category, setCategory] = useState(
+    searchParams.get("category") || "All"
+  );
   const [brand, setBrand] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -143,7 +148,7 @@ function Products() {
           All Products
         </h1>
 
-        {/* Dynamic Category Filter */}
+        {/* Category Filter */}
         <div className="mb-6">
           <h2 className="font-semibold mb-3">
             Filter by Category
@@ -169,7 +174,7 @@ function Products() {
           </div>
         </div>
 
-        {/* Search Bar */}
+        {/* Search */}
         <div className="mb-6">
           <label className="block font-semibold mb-2">
             Search Products
@@ -256,7 +261,6 @@ function Products() {
             </button>
           </div>
         ) : loading ? (
-
           /* Loading Skeleton */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[1, 2, 3, 4].map((item) => (
@@ -271,9 +275,7 @@ function Products() {
               </div>
             ))}
           </div>
-
         ) : (
-
           <>
             {/* Product Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

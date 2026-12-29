@@ -5,7 +5,7 @@ from app.routes import products
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
 from app import models
-
+from app.routes import orders
 
 
 app = FastAPI(title="ShopEase API")
@@ -17,6 +17,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(products.router)
+app.include_router(orders.router)
 
 # Create database tables
 Base.metadata.create_all(bind=engine)

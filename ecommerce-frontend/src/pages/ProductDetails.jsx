@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import Header from "../components/common/Header";
 import Navbar from "../components/common/Navbar";
 import Footer from "../components/common/Footer";
-
+import { useCart } from "../context/CartContext";
 import QuantityCounter from "../components/product/QuantityCounter";
 import ProductCard from "../components/product/ProductCard";
 
@@ -16,7 +16,8 @@ import {
 
 function ProductDetails() {
   const { id } = useParams();
-
+  const { addToCart } = useCart();
+  const [addedMessage, setAddedMessage] = useState("");
   const [product, setProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
 
@@ -354,12 +355,24 @@ function ProductDetails() {
             {/* Add to Cart */}
             <button
               disabled={product.stock === 0}
-              className="bg-purple-700 text-white px-8 py-3 rounded-lg mt-6 w-full font-semibold hover:bg-purple-800 transition disabled:bg-gray-400 disabled:cursor-not-allowed"
+              onClick={() => {
+                addToCart(product, quantity);
+                setAddedMessage(`${quantity} item(s) added to cart!`);
+
+                setTimeout(() => {
+                setAddedMessage("");
+               }, 2000);
+             }}
+            className="bg-purple-700 text-white px-8 py-3 rounded-lg mt-6 w-full font-semibold hover:bg-purple-800 transition disabled:bg-gray-400 disabled:cursor-not-allowed"
             >
-              {product.stock === 0
-                ? "Out of Stock"
-                : "Add to Cart"}
+             {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
             </button>
+
+            {addedMessage && (
+            <p className="text-green-600 font-semibold mt-3 text-center">
+             {addedMessage}
+            </p>
+        )}
 
           </div>
         </div>

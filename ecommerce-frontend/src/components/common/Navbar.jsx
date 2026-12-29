@@ -2,18 +2,25 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useWishlist } from "../../context/WishlistContext";
+import { useCart } from "../../context/CartContext";
 
 function Navbar() {
   const { wishlist } = useWishlist();
+  const { cartItems } = useCart();
+
   const [menuOpen, setMenuOpen] = useState(false);
 
   const closeMenu = () => {
     setMenuOpen(false);
   };
 
+  const cartCount = cartItems.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
+
   return (
     <nav className="bg-gray-100 shadow-md px-5 py-4">
-
       <div className="flex justify-between items-center">
 
         {/* Mobile Menu Button */}
@@ -47,8 +54,18 @@ function Navbar() {
             </span>
           </Link>
 
-          <Link to="/cart" className="hover:text-purple-700 font-medium">
-            Cart
+          <Link
+            to="/cart"
+            className="hover:text-purple-700 font-medium flex items-center gap-2"
+          >
+            Cart 🛒
+            <span className="bg-purple-700 text-white text-xs px-2 py-1 rounded-full">
+              {cartCount}
+            </span>
+          </Link>
+
+          <Link to="/my-orders" className="hover:text-purple-700 font-medium">
+            My Orders
           </Link>
 
           <Link to="/login" className="hover:text-purple-700 font-medium">
@@ -61,43 +78,32 @@ function Navbar() {
         <span className="md:hidden font-bold text-purple-800">
           ShopEase
         </span>
-
       </div>
 
       {/* Mobile Navigation */}
       {menuOpen && (
         <div className="flex flex-col gap-4 mt-5 md:hidden border-t pt-4">
 
-          <Link to="/" onClick={closeMenu} className="hover:text-purple-700">
-            Home
+          <Link to="/" onClick={closeMenu}>Home</Link>
+
+          <Link to="/products" onClick={closeMenu}>Products</Link>
+
+          <Link to="/wishlist" onClick={closeMenu}>
+            Wishlist ❤️ ({wishlist.length})
           </Link>
 
-          <Link to="/products" onClick={closeMenu} className="hover:text-purple-700">
-            Products
+          <Link to="/cart" onClick={closeMenu}>
+            Cart 🛒 ({cartCount})
           </Link>
 
-          <Link
-            to="/wishlist"
-            onClick={closeMenu}
-            className="hover:text-purple-700 flex items-center gap-2"
-          >
-            Wishlist ❤️
-            <span className="bg-purple-700 text-white text-xs px-2 py-1 rounded-full">
-              {wishlist.length}
-            </span>
+          <Link to="/my-orders" onClick={closeMenu}>
+            My Orders
           </Link>
 
-          <Link to="/cart" onClick={closeMenu} className="hover:text-purple-700">
-            Cart
-          </Link>
-
-          <Link to="/login" onClick={closeMenu} className="hover:text-purple-700">
-            Login
-          </Link>
+          <Link to="/login" onClick={closeMenu}>Login</Link>
 
         </div>
       )}
-
     </nav>
   );
 }

@@ -1,10 +1,15 @@
 
 import { Link } from "react-router-dom";
+import { useState } from "react";
+
 import { useWishlist } from "../../context/WishlistContext";
+import { useCart } from "../../context/CartContext";
 
 function ProductCard({ product }) {
-
   const { toggleWishlist, isInWishlist } = useWishlist();
+  const { addToCart } = useCart();
+
+  const [addedMessage, setAddedMessage] = useState(false);
 
   // Calculate discounted price
   const discountedPrice =
@@ -13,12 +18,22 @@ function ProductCard({ product }) {
   // Check wishlist status
   const isSaved = isInWishlist(product.id);
 
+  // Add product to cart
+  const handleAddToCart = () => {
+    addToCart(product, 1);
+
+    setAddedMessage(true);
+
+    setTimeout(() => {
+      setAddedMessage(false);
+    }, 2000);
+  };
+
   return (
     <div className="bg-white rounded-xl shadow-md p-4 hover:shadow-xl hover:-translate-y-1 transition duration-300">
 
       {/* Product Image */}
       <div className="relative">
-
         <Link to={`/products/${product.id}`}>
           <img
             src={product.image}
@@ -44,9 +59,7 @@ function ProductCard({ product }) {
         {/* Wishlist Button */}
         <button
           onClick={() => toggleWishlist(product)}
-          aria-label={
-            isSaved ? "Remove from wishlist" : "Add to wishlist"
-          }
+          aria-label={isSaved ? "Remove from wishlist" : "Add to wishlist"}
           title={isSaved ? "Remove from wishlist" : "Add to wishlist"}
           className="absolute top-2 right-2 bg-white rounded-full w-9 h-9 flex items-center justify-center shadow-md hover:scale-110 transition"
         >
@@ -56,7 +69,6 @@ function ProductCard({ product }) {
             {isSaved ? "♥" : "♡"}
           </span>
         </button>
-
       </div>
 
       {/* Product Name */}
@@ -73,7 +85,6 @@ function ProductCard({ product }) {
 
       {/* Product Price */}
       <div className="flex items-center gap-2 mt-3 flex-wrap">
-
         <span className="text-purple-700 font-bold text-xl">
           ₹{discountedPrice.toLocaleString("en-IN", {
             maximumFractionDigits: 2
@@ -85,20 +96,17 @@ function ProductCard({ product }) {
             ₹{product.price.toLocaleString("en-IN")}
           </span>
         )}
-
       </div>
 
       {/* Star Rating */}
       <div className="flex items-center gap-2 mt-3">
-
         <span className="text-yellow-500 text-lg">
-          {"★".repeat(Math.round(product.rating))}
+          {"★".repeat(Math.round(product.rating || 0))}
         </span>
 
         <span className="text-sm text-gray-500">
           {product.rating}/5 ({product.reviews} reviews)
         </span>
-
       </div>
 
       {/* Stock Status */}
@@ -120,11 +128,19 @@ function ProductCard({ product }) {
 
       {/* Add to Cart */}
       <button
+        onClick={handleAddToCart}
         disabled={product.stock === 0}
         className="bg-purple-700 text-white px-4 py-2 rounded-lg mt-3 w-full hover:bg-purple-800 transition disabled:bg-gray-400 disabled:cursor-not-allowed"
       >
-        Add to Cart
+        {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
       </button>
+
+      {/* Success Message */}
+      {addedMessage && (
+        <p className="text-green-600 text-sm font-semibold text-center mt-2">
+          Added to Cart ✓
+        </p>
+      )}
 
     </div>
   );

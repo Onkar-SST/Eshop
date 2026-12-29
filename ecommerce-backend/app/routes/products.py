@@ -13,7 +13,7 @@ router = APIRouter(
 )
 
 
-# Get all products with search, filter and sorting
+# Get products with search, category filter and sorting
 @router.get("/products", response_model=list[ProductResponse])
 def get_products(
     search: str = None,
@@ -23,19 +23,27 @@ def get_products(
 ):
     query = db.query(Product)
 
-    if search:
+    # Search by product name or category
+    if search and search.strip():
+        search_text = f"%{search.strip()}%"
+
         query = query.filter(
             or_(
-                Product.name.ilike(f"%{search}%"),
-                Product.category.ilike(f"%{search}%")
+                Product.name.ilike(search_text),
+                Product.category.ilike(search_text)
             )
         )
 
+    # Filter by category
     if category and category.lower() != "all":
-        query = query.filter(Product.category == category)
+        query = query.filter(
+            Product.category.ilike(category.strip())
+        )
 
+    # Sort by price
     if sort == "price_low":
         query = query.order_by(Product.price.asc())
+
     elif sort == "price_high":
         query = query.order_by(Product.price.desc())
 
@@ -44,20 +52,33 @@ def get_products(
 
 # Get one product by ID
 @router.get("/products/{product_id}", response_model=ProductResponse)
-def get_product(product_id: int, db: Session = Depends(get_db)):
+def get_product(
+    product_id: int,
+    db: Session = Depends(get_db)
+):
     product = db.query(Product).filter(
         Product.id == product_id
     ).first()
 
     if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found"
+        )
 
     return product
 
 
 # Add a new product
-@router.post("/products", response_model=ProductResponse, status_code=201)
-def create_product(product_data: ProductCreate, db: Session = Depends(get_db)):
+@router.post(
+    "/products",
+    response_model=ProductResponse,
+    status_code=201
+)
+def create_product(
+    product_data: ProductCreate,
+    db: Session = Depends(get_db)
+):
     product = Product(**product_data.model_dump())
 
     db.add(product)
@@ -70,6 +91,11 @@ def create_product(product_data: ProductCreate, db: Session = Depends(get_db)):
 # Get all categories
 @router.get("/categories")
 def get_categories(db: Session = Depends(get_db)):
-    categories = db.query(Product.category).distinct().all()
+    categories = (
+        db.query(Product.category)
+        .distinct()
+        .order_by(Product.category)
+        .all()
+    )
 
     return [category[0] for category in categories]

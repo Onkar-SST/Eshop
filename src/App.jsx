@@ -1,12 +1,23 @@
 
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
 
 import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Home from "./pages/Home";
+import Account from "./pages/Account";
 
 import ProtectedRoute from "./components/common/ProtectedRoute";
 import GuestRoute from "./components/common/GuestRoute";
+
+import Navbar from "./components/layout/Navbar";
+import Products from "./pages/Products";
+import ProductDetails from "./pages/ProductDetails";
+import Wishlist from "./pages/Wishlist";
+import Cart from "./pages/Cart";
+import Checkout from "./pages/Checkout";
+import OrderSuccess from "./pages/OrderSuccess";
+import MyOrders from "./pages/MyOrders";
+import NotFound from "./pages/NotFound";
 
 import AdminLogin from "./admin/AdminLogin";
 import AdminRegister from "./admin/AdminRegister";
@@ -21,22 +32,22 @@ import EditProduct from "./admin/EditProduct";
 
 import { AuthProvider } from "./context/AuthContext";
 
+function ShoppingLayout() {
+  return (
+    <>
+      <Navbar />
+      <Outlet />
+    </>
+  );
+}
+
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
 
-          {/* Customer Routes */}
-          <Route
-            path="/"
-            element={
-              <ProtectedRoute>
-                <Home />
-              </ProtectedRoute>
-            }
-          />
-
+          {/* Customer Authentication */}
           <Route
             path="/register"
             element={
@@ -55,38 +66,50 @@ function App() {
             }
           />
 
+          {/* Customer Shopping */}
+          <Route
+            element={
+              <ProtectedRoute>
+                <ShoppingLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/" element={<Home />} />
+            <Route path="/products" element={<Products />} />
+            <Route path="/products/:id" element={<ProductDetails />} />
+            <Route path="/wishlist" element={<Wishlist />} />
+            <Route path="/cart" element={<Cart />} />
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/order-success/:id" element={<OrderSuccess />} />
+            <Route path="/my-orders" element={<MyOrders />} />
+            <Route path="/account" element={<Account />} />
+          </Route>
+
           {/* Admin Authentication */}
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin/register" element={<AdminRegister />} />
 
-          
-        <Route
-          path="/admin"
-          element={
-            <AdminProtectedRoute>
-              <AdminLayout />
-            </AdminProtectedRoute>
-          }
-         >
-          <Route index element={<AdminDashboard />} />
-          <Route path="products" element={<AdminProducts />} />
-          <Route path="categories" element={<CategoryManagement />} />
-          <Route path="orders" element={<AdminOrders />} />
-          <Route path="add-product" element={ <AdminProtectedRoute> <AddProduct />
-          </AdminProtectedRoute> }
-        />
-          <Route path="/admin/edit-product/:id"  element={ <AdminProtectedRoute>
-          <EditProduct /> </AdminProtectedRoute> }
-        />
+          {/* Admin Protected Pages */}
+          <Route
+            path="/admin"
+            element={
+              <AdminProtectedRoute>
+                <AdminLayout />
+              </AdminProtectedRoute>
+            }
+          >
+            <Route index element={<AdminDashboard />} />
+            <Route path="products" element={<AdminProducts />} />
+            <Route path="categories" element={<CategoryManagement />} />
+            <Route path="orders" element={<AdminOrders />} />
+            <Route path="add-product" element={<AddProduct />} />
+            <Route path="products/new" element={<AddProduct />} />
+            <Route path="edit-product/:id" element={<EditProduct />} />
+            <Route path="products/:id/edit" element={<EditProduct />} />
+          </Route>
 
-
-        </Route>
-        
-          
-
-
-          {/* Fallback */}
-          <Route path="*" element={<Navigate to="/login" replace />} />
+          {/* Invalid Routes */}
+          <Route path="*" element={<NotFound />} />
 
         </Routes>
       </BrowserRouter>

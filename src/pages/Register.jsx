@@ -99,7 +99,7 @@ function Register() {
     }
 
     try {
-      const response = await API.post("/api/auth/register", {
+      const response = await API.post("/auth/register", {
         name: form.name.trim(),
         email: form.email.trim().toLowerCase(),
         phone: form.phone,

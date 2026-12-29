@@ -5,7 +5,10 @@ import { useNavigate } from "react-router-dom";
 function AddProduct() {
   const navigate = useNavigate();
 
+  const API_URL = "http://127.0.0.1:8000/api/products";
+
   const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
@@ -19,7 +22,6 @@ function AddProduct() {
 
   const [error, setError] = useState("");
 
-  // Common input styling
   const inputStyle = {
     width: "100%",
     padding: "12px",
@@ -46,8 +48,10 @@ function AddProduct() {
     });
   }
 
-  function handleSubmit(e) {
+  // CONNECT REACT TO FASTAPI AND MYSQL
+  async function handleSubmit(e) {
     e.preventDefault();
+    setError("");
 
     if (
       !form.name.trim() ||
@@ -61,21 +65,18 @@ function AddProduct() {
       return;
     }
 
-    if (Number(form.price) <= 0 || Number(form.stock) < 0) {
+    if (
+      !Number.isFinite(Number(form.price)) ||
+      Number(form.price) <= 0 ||
+      !Number.isInteger(Number(form.stock)) ||
+      Number(form.stock) < 0
+    ) {
       setError("Enter a valid price and stock quantity.");
       return;
     }
 
-    const products = JSON.parse(
-      localStorage.getItem("products") || "[]"
-    );
-
-    const nextId = products.length > 0
-      ? Math.max(...products.map((p) => Number(p.id))) + 1
-      : 1;
-
+    // Data sent to FastAPI
     const newProduct = {
-      id: nextId,
       name: form.name.trim(),
       description: form.description.trim(),
       price: Number(form.price),
@@ -85,16 +86,45 @@ function AddProduct() {
       status: form.status
     };
 
-    products.push(newProduct);
+    try {
+      setLoading(true);
 
-    localStorage.setItem(
-      "products",
-      JSON.stringify(products)
-    );
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(newProduct)
+      });
 
-    alert("Product added successfully!");
+      const data = await response.json();
 
-    navigate("/admin/products");
+      if (!response.ok) {
+        throw new Error(
+          data.detail
+            ? typeof data.detail === "string"
+              ? data.detail
+              : JSON.stringify(data.detail)
+            : "Failed to add product."
+        );
+      }
+
+      alert("Product added successfully to MySQL!");
+
+      navigate("/admin/products");
+
+    } catch (err) {
+      console.error("Add Product Error:", err);
+
+      setError(
+        err.message === "Failed to fetch"
+          ? "Cannot connect to FastAPI. Check whether your backend is running."
+          : err.message
+      );
+
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -106,28 +136,28 @@ function AddProduct() {
         boxSizing: "border-box"
       }}
     >
-      <h1 style={{
-        textAlign: "center",
-        fontSize: "36px",
-        marginBottom: "30px"
-      }}>
+      <h1
+        style={{
+          textAlign: "center",
+          fontSize: "36px",
+          marginBottom: "30px"
+        }}
+      >
         Add Product
       </h1>
 
-      <div style={{
-        maxWidth: "550px",
-        margin: "0 auto",
-        background: "#ffffff",
-        padding: "30px",
-        borderRadius: "12px",
-        boxShadow: "0 2px 12px rgba(0,0,0,0.08)"
-      }}>
-
+      <div
+        style={{
+          maxWidth: "550px",
+          margin: "0 auto",
+          background: "#ffffff",
+          padding: "30px",
+          borderRadius: "12px",
+          boxShadow: "0 2px 12px rgba(0,0,0,0.08)"
+        }}
+      >
         {error && (
-          <p style={{
-            color: "red",
-            marginBottom: "15px"
-          }}>
+          <p style={{ color: "red", marginBottom: "15px" }}>
             {error}
           </p>
         )}
@@ -141,7 +171,6 @@ function AddProduct() {
             width: "100%"
           }}
         >
-
           <input
             style={inputStyle}
             name="name"
@@ -214,12 +243,14 @@ function AddProduct() {
             required
           />
 
-          <label style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            fontSize: "15px"
-          }}>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              fontSize: "15px"
+            }}
+          >
             <input
               type="checkbox"
               name="status"
@@ -231,17 +262,18 @@ function AddProduct() {
 
           <button
             type="submit"
+            disabled={loading}
             style={{
               padding: "13px",
-              background: "#2563eb",
+              background: loading ? "#93c5fd" : "#2563eb",
               color: "white",
               border: "none",
               borderRadius: "6px",
               fontSize: "16px",
-              cursor: "pointer"
+              cursor: loading ? "not-allowed" : "pointer"
             }}
           >
-            Save Product
+            {loading ? "Saving..." : "Save Product"}
           </button>
 
           <button
@@ -259,7 +291,6 @@ function AddProduct() {
           >
             Cancel
           </button>
-
         </form>
       </div>
     </div>

@@ -12,6 +12,7 @@ load_dotenv(BASE_DIR / ".env")
 
 # Read MySQL credentials
 DB_HOST = os.getenv("DB_HOST", "localhost")
+DB_PORT = int(os.getenv("DB_PORT", "3306"))
 DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 DB_NAME = os.getenv("DB_NAME")
@@ -26,6 +27,7 @@ DATABASE_URL = URL.create(
     username=DB_USER,
     password=DB_PASSWORD,
     host=DB_HOST,
+    port=DB_PORT,
     database=DB_NAME
 )
 

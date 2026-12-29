@@ -1,17 +1,11 @@
 
 import { Link } from "react-router-dom";
 
-import Header from "../components/common/Header";
-import Footer from "../components/common/Footer";
-
 import products from "../data/products";
 import ProductCard from "../components/product/ProductCard";
 
 function Home() {
   return (
-    <>
-      <Header />
-
       <main>
         {/* Hero Section */}
         <section className="bg-purple-700 px-8 py-20 text-center text-white">
@@ -68,9 +62,6 @@ function Home() {
           </div>
         </section>
       </main>
-
-      <Footer />
-    </>
   );
 }
 

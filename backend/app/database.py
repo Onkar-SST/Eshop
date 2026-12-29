@@ -18,8 +18,10 @@ DB_PASSWORD = os.getenv("DB_PASSWORD")
 DB_NAME = os.getenv("DB_NAME")
 
 # Check required settings
-if not DB_USER or not DB_NAME:
-    raise RuntimeError("Check DB_USER and DB_NAME in your .env file")
+if not DB_USER or not DB_NAME or not DB_PASSWORD:
+    raise RuntimeError(
+        "Check DB_USER, DB_PASSWORD and DB_NAME in your .env file"
+    )
 
 # Create database URL
 DATABASE_URL = URL.create(
@@ -34,7 +36,8 @@ DATABASE_URL = URL.create(
 # Create database engine
 engine = create_engine(
     DATABASE_URL,
-    pool_pre_ping=True
+    pool_pre_ping=True,
+    connect_args={"connect_timeout": 10}
 )
 
 # Create database sessions

@@ -1,0 +1,37 @@
+
+.common-input {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 16px;
+  width: 100%;
+}
+
+.common-input label {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 7px;
+}
+
+.common-input input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #0b68f4;
+  border-radius: 6px;
+  font-size: 15px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.common-input input:focus {
+  border-color: #2563eb;
+}
+
+.common-input input[aria-invalid="true"] {
+  border-color: #dc2626;
+}
+
+.input-error {
+  color: #dc2626;
+  font-size: 13px;
+  margin: 5px 0 0;
+}

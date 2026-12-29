@@ -1,41 +1,123 @@
 
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
+
+import Register from "./pages/Register";
+import Login from "./pages/Login";
+import Home from "./pages/Home";
+import Account from "./pages/Account";
+
+import ProtectedRoute from "./components/common/ProtectedRoute";
+import GuestRoute from "./components/common/GuestRoute";
 
 import Navbar from "./components/layout/Navbar";
-
-import Home from "./pages/HomePage";
+import Footer from "./components/common/Footer";
 import Products from "./pages/Products";
 import ProductDetails from "./pages/ProductDetails";
 import Wishlist from "./pages/Wishlist";
-import NotFound from "./pages/NotFound";
-
 import Cart from "./pages/Cart";
+import Home from "./pages/HomePage";
 import Checkout from "./pages/Checkout";
 import OrderSuccess from "./pages/OrderSuccess";
 import MyOrders from "./pages/MyOrders";
+import NotFound from "./pages/NotFound";
+
+import AdminLogin from "./admin/AdminLogin";
+import AdminRegister from "./admin/AdminRegister";
+import AdminDashboard from "./admin/AdminDashboard";
+import AdminProtectedRoute from "./admin/AdminProtectedRoute";
+import AdminLayout from "./admin/AdminLayout";
+import AdminProducts from "./admin/AdminProducts";
+import CategoryManagement from "./admin/CategoryManagement";
+import AdminOrders from "./admin/AdminOrders";
+import AddProduct from "./admin/AddProduct";
+import EditProduct from "./admin/EditProduct";
+
+import { AuthProvider } from "./context/AuthContext";
+
+function ShoppingLayout() {
+  return (
+    <>
+      <Navbar />
+      <Outlet />
+      <Footer />
+    </>
+  );
+}
 
 function App() {
   return (
-    <BrowserRouter>
-      <Navbar />
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
 
-      <Routes>
-        {/* Catalogue pages */}
-        <Route path="/" element={<Home />} />
-        <Route path="/products" element={<Products />} />
-        <Route path="/products/:id" element={<ProductDetails />} />
-        <Route path="/wishlist" element={<Wishlist />} />
+          {/* Customer Authentication */}
+          <Route
+            path="/register"
+            element={
+              <GuestRoute>
+                <Register />
+              </GuestRoute>
+            }
+          />
 
-        {/* Cart and order pages */}
-        <Route path="/cart" element={<Cart />} />
-        <Route path="/checkout" element={<Checkout />} />
-        <Route path="/order-success/:id" element={<OrderSuccess />} />
-        <Route path="/my-orders" element={<MyOrders />} />
+          <Route
+            path="/login"
+            element={
+              <GuestRoute>
+                <Login />
+              </GuestRoute>
+            }
+          />
 
-        {/* Invalid routes */}
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </BrowserRouter>
+          {/* Public ShopEase storefront */}
+          <Route element={<ShoppingLayout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/products" element={<Products />} />
+            <Route path="/products/:id" element={<ProductDetails />} />
+            <Route path="/wishlist" element={<Wishlist />} />
+            <Route path="/cart" element={<Cart />} />
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/order-success/:id" element={<OrderSuccess />} />
+            <Route path="/my-orders" element={<MyOrders />} />
+            <Route
+              path="/account"
+              element={
+                <ProtectedRoute>
+                  <Account />
+                </ProtectedRoute>
+              }
+            />
+          </Route>
+
+          {/* Admin Authentication */}
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin/register" element={<AdminRegister />} />
+
+          {/* Admin Protected Pages */}
+          <Route
+            path="/admin"
+            element={
+              <AdminProtectedRoute>
+                <AdminLayout />
+              </AdminProtectedRoute>
+            }
+          >
+            <Route index element={<AdminDashboard />} />
+            <Route path="products" element={<AdminProducts />} />
+            <Route path="categories" element={<CategoryManagement />} />
+            <Route path="orders" element={<AdminOrders />} />
+            <Route path="add-product" element={<AddProduct />} />
+            <Route path="products/new" element={<AddProduct />} />
+            <Route path="edit-product/:id" element={<EditProduct />} />
+            <Route path="products/:id/edit" element={<EditProduct />} />
+          </Route>
+
+          {/* Invalid Routes */}
+          <Route path="*" element={<NotFound />} />
+
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

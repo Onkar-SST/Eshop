@@ -4,6 +4,8 @@ from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.routes import products, orders
+from routers.auth import router as auth_router
+
 from app.database import engine, Base
 from app import models
 
@@ -29,6 +31,7 @@ app.add_middleware(
 # Register API routes
 app.include_router(products.router)
 app.include_router(orders.router)
+app.include_router(auth_router)
 
 
 # Create database tables
